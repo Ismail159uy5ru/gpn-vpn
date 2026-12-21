@@ -33,7 +33,7 @@ class _GpnHomeScreenState extends ConsumerState<GpnHomeScreen> {
   @override
   void initState() {
     super.initState();
-    // Всегда перекачиваем: upsert обновляет профиль и убирает Happ serverDescription из кэша.
+    // Всегда перекачиваем: upsert обновляет профиль; Happ serverDescription снимается при разборе.
     _loadCabinet(forceImport: true);
   }
 

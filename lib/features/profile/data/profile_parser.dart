@@ -6,6 +6,7 @@ import 'package:dio/dio.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:hiddify/core/db/db.dart';
 import 'package:hiddify/core/http_client/dio_http_client.dart';
+import 'package:hiddify/features/gpn/service/gpn_subscription_sanitize.dart';
 import 'package:hiddify/features/profile/data/profile_data_mapper.dart';
 import 'package:hiddify/features/profile/model/profile_entity.dart';
 import 'package:hiddify/features/profile/model/profile_failure.dart';
@@ -66,14 +67,17 @@ class ProfileParser {
     required UserOverride? userOverride,
   }) {
     return TaskEither.tryCatch(() async {
+          await sanitizeGpnSubscriptionFile(tempFilePath);
           await expandRemoteLinesInParallel(
             tempFilePath: tempFilePath,
             httpClient: _httpClient,
             cancelToken: CancelToken(),
             ref: _ref,
           );
+          await sanitizeGpnSubscriptionFile(tempFilePath);
+          return File(tempFilePath).readAsStringSync();
         }, (_, _) => const ProfileFailure.unexpected())
-        .flatMap((_) => TaskEither.fromEither(populateHeaders(content: content)))
+        .flatMap((cleaned) => TaskEither.fromEither(populateHeaders(content: cleaned)))
         .flatMap(
           (populatedHeaders) => TaskEither.fromEither(
             parse(
@@ -170,12 +174,14 @@ class ProfileParser {
           }
           throw err;
         });
+    await sanitizeGpnSubscriptionFile(tempFilePath);
     await expandRemoteLinesInParallel(
       tempFilePath: tempFilePath,
       httpClient: _httpClient,
       cancelToken: cancelToken ?? CancelToken(),
       ref: _ref,
     );
+    await sanitizeGpnSubscriptionFile(tempFilePath);
     // fixing headers before return
     return rs.headers.map.map((key, value) {
       if (value.length == 1) return MapEntry(key, value.first);
