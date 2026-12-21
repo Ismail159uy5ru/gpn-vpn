@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 /// Убирает Happ-разметку из plain-подписки — Hiddify/sing-box не понимают
 /// fragment вида `#name?serverDescription=base64` и ломают тег outbound.
@@ -47,6 +48,17 @@ String normalizeGpnSubscriptionRawBody(String body) {
     if (decoded.contains('://')) return decoded;
   } catch (_) {}
   return body;
+}
+
+/// Нормализует и чистит скачанный файл подписки перед разбором ядром.
+Future<void> sanitizeGpnSubscriptionFile(String path) async {
+  final file = File(path);
+  if (!await file.exists()) return;
+  final raw = await file.readAsString();
+  final cleaned = sanitizeGpnSubscriptionBody(normalizeGpnSubscriptionRawBody(raw));
+  if (cleaned != raw) {
+    await file.writeAsString(cleaned);
+  }
 }
 
 String _stripHappFragment(String uri) {

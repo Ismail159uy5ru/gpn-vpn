@@ -2,6 +2,7 @@ import 'package:hiddify/core/preferences/general_preferences.dart';
 import 'package:hiddify/features/connection/model/connection_status.dart';
 import 'package:hiddify/features/connection/notifier/connection_notifier.dart';
 import 'package:hiddify/features/gpn/service/gpn_profile_import.dart';
+import 'package:hiddify/features/gpn/ui/services/device_id_store.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 /// Импорт подписки GPN в профили Hiddify и connect/disconnect через ядро.
@@ -9,7 +10,10 @@ class GpnVpnBridge {
   GpnVpnBridge._();
 
   static Future<String?> importSubscription(WidgetRef ref, String url, {String? deviceId}) async {
-    final trimmed = withDeviceId(url.trim(), deviceId);
+    final id = (deviceId != null && deviceId.trim().isNotEmpty)
+        ? deviceId.trim()
+        : await DeviceIdStore().getOrCreate();
+    final trimmed = withDeviceId(url.trim(), id);
     return gpnImportSubscriptionProfile(ref, trimmed);
   }
 

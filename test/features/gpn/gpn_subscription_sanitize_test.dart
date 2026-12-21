@@ -27,4 +27,20 @@ void main() {
     expect(out, contains('# profile-title: GPN'));
     expect(out, contains('#Poland'));
   });
+
+  test('strips Happ serverDescription from hysteria2 fragment', () {
+    const raw = 'hy2://secret@1.2.3.4:443#Poland?serverDescription=R1BO';
+    final out = sanitizeGpnSubscriptionBody(raw);
+    expect(out, isNot(contains('serverDescription')));
+    expect(out, contains('#Poland'));
+  });
+
+  test('decodes base64 subscription then strips Happ markup', () {
+    const plain =
+        'vless://uuid@1.2.3.4:443?security=reality#Node?serverDescription=R1BO\n';
+    final encoded = base64.encode(utf8.encode(plain));
+    final out = sanitizeGpnSubscriptionBody(normalizeGpnSubscriptionRawBody(encoded));
+    expect(out, contains('vless://'));
+    expect(out, isNot(contains('serverDescription')));
+  });
 }
